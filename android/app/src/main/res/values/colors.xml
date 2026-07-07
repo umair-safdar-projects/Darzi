@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches lib/core/theme/app_colors.dart -->
+    <color name="widget_background">#EFEAE0</color>
+    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_text_primary">#1A242F</color>
+    <color name="widget_text_secondary">#6B737C</color>
+    <color name="widget_primary">#1E2A38</color>
+    <color name="widget_accent_gold">#9E8155</color>
+    <color name="widget_border">#E0D8CC</color>
+    <color name="widget_status_cutting">#F59E0B</color>
+    <color name="widget_status_stitching">#3B82F6</color>
+    <color name="widget_status_ready">#10B981</color>
+</resources>
