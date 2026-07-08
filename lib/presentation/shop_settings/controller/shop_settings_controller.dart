@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:darzis/data/models/shop_settings_model.dart';
 import 'package:darzis/data/providers/local_storage_service.dart';
 import 'package:darzis/core/utils/app_notifier.dart';
+import 'package:darzis/presentation/dashboard/controller/dashboard_controller.dart';
 
 class ShopSettingsController extends GetxController {
   final LocalStorageService _storage = Get.find<LocalStorageService>();
@@ -43,6 +44,10 @@ class ShopSettingsController extends GetxController {
     _settings.defaultSherwaniPrice = double.tryParse(sherwaniPriceController.text) ?? 3000.0;
 
     _settings.save();
+
+    if (Get.isRegistered<DashboardController>()) {
+      Get.find<DashboardController>().refreshAll();
+    }
 
     Get.back();
     AppNotifier.success('Settings Saved', 'Global base pricing has been updated.');

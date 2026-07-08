@@ -90,6 +90,55 @@ class BackupCsvService {
     return '${rows.join('\n')}\n';
   }
 
+  /// One CSV file with customers, orders, and measurements — ideal for WhatsApp share.
+  static String buildCombinedShopCsv({
+    required List<CustomerModel> customers,
+    required List<OrderModel> orders,
+    required List<MeasurementModel> measurements,
+    required Map<String, CustomerModel> customerById,
+  }) {
+    final buffer = StringBuffer()
+      ..writeln('Darzis Shop Export,${_exportDateLabel()}')
+      ..writeln()
+      ..writeln('--- CUSTOMERS ---')
+      ..write(buildCustomersCsv(customers).trimRight())
+      ..writeln()
+      ..writeln()
+      ..writeln('--- ORDERS ---')
+      ..write(buildOrdersCsv(orders, customerById).trimRight())
+      ..writeln()
+      ..writeln()
+      ..writeln('--- MEASUREMENTS ---')
+      ..write(buildMeasurementsCsv(measurements, customerById).trimRight())
+      ..writeln();
+    return buffer.toString();
+  }
+
+  static const _monthLabels = [
+    'jan', 'feb', 'mar', 'apr', 'may', 'jun',
+    'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+  ];
+
+  /// e.g. 08jul2026
+  static String exportDateStamp() {
+    final now = DateTime.now();
+    final day = now.day.toString().padLeft(2, '0');
+    final month = _monthLabels[now.month - 1];
+    return '$day$month${now.year}';
+  }
+
+  /// e.g. darzis_shop_08jul2026.csv
+  static String exportFileName({required String kind, required String extension}) {
+    return 'darzis_${kind}_${exportDateStamp()}.$extension';
+  }
+
+  static String _exportDateLabel() {
+    final now = DateTime.now();
+    final day = now.day.toString().padLeft(2, '0');
+    final month = _monthLabels[now.month - 1];
+    return '$day $month ${now.year}';
+  }
+
   /// Parses a customer CSV (Excel export). Returns rows of [name, phone].
   static List<List<String>> parseCustomerRows(String content) {
     final lines = content

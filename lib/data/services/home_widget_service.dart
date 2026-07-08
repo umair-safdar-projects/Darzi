@@ -13,7 +13,6 @@ class HomeWidgetService {
   static const keyStitching = 'stitching_count';
   static const keyReady = 'ready_count';
   static const keyTotal = 'total_count';
-  static const quickAddUri = 'darzis://quick-add';
 
   static Future<void> init() async {
     try {

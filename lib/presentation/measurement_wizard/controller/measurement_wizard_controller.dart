@@ -84,17 +84,35 @@ class MeasurementWizardController extends GetxController {
       }
 
       final matrixKey = matrixKeyForLegacy(key) ?? key;
-      matrixControllers[matrixKey]?.text = value;
+      final controller = matrixControllers[matrixKey];
+      if (controller == null) continue;
+
+      MeasurementMatrixField? fieldDef;
+      for (final field in allMeasurementMatrixFields) {
+        if (field.key == matrixKey) {
+          fieldDef = field;
+          break;
+        }
+      }
+
+      if (fieldDef?.kind == MeasurementFieldKind.toggle) {
+        controller.text = isToggleFieldValueTrue(value) ? toggleYesValue : '';
+      } else {
+        controller.text = value;
+      }
     }
   }
 
   Map<String, String> _collectCustomFields() {
     final result = <String, String>{};
     for (final field in allMeasurementMatrixFields) {
-      final value = matrixControllers[field.key]?.text.trim() ?? '';
-      if (value.isNotEmpty) {
-        result[field.key] = value;
+      final raw = matrixControllers[field.key]?.text.trim() ?? '';
+      if (raw.isEmpty) continue;
+      if (field.kind == MeasurementFieldKind.toggle && !isToggleFieldValueTrue(raw)) {
+        continue;
       }
+      result[field.key] =
+          field.kind == MeasurementFieldKind.toggle ? toggleYesValue : raw;
     }
     final notes = notesController.text.trim();
     if (notes.isNotEmpty) {

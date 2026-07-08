@@ -190,15 +190,16 @@ class DigitalRegisterController extends GetxController {
       final destination = await _pickExportDestination();
       if (destination == null) return;
 
-      final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
-
       if (format == BackupFormat.json) {
         final jsonContent =
             const JsonEncoder.withIndent('  ').convert(_collectBackupJsonMap());
         await _persistExportFiles(
           destination: destination,
           files: [
-            (name: 'darzis_backup_$timestamp.json', content: jsonContent),
+            (
+              name: BackupCsvService.exportFileName(kind: 'backup', extension: 'json'),
+              content: jsonContent,
+            ),
           ],
         );
         return;
@@ -213,16 +214,13 @@ class DigitalRegisterController extends GetxController {
         destination: destination,
         files: [
           (
-            name: 'darzis_customers_$timestamp.csv',
-            content: BackupCsvService.buildCustomersCsv(customers),
-          ),
-          (
-            name: 'darzis_orders_$timestamp.csv',
-            content: BackupCsvService.buildOrdersCsv(orders, customerById),
-          ),
-          (
-            name: 'darzis_measurements_$timestamp.csv',
-            content: BackupCsvService.buildMeasurementsCsv(measurements, customerById),
+            name: BackupCsvService.exportFileName(kind: 'shop', extension: 'csv'),
+            content: BackupCsvService.buildCombinedShopCsv(
+              customers: customers,
+              orders: orders,
+              measurements: measurements,
+              customerById: customerById,
+            ),
           ),
         ],
       );

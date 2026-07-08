@@ -49,12 +49,16 @@ class DashboardScreen extends GetView<DashboardController> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      S.dashTitle.tr,
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: _responsiveSize(context, 20, 22, 24),
-                        fontWeight: FontWeight.w700,
+                    Obx(
+                      () => Text(
+                        controller.shopDisplayName.value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: _responsiveSize(context, 20, 22, 24),
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -120,6 +124,10 @@ class DashboardScreen extends GetView<DashboardController> {
               _buildSectionTitle(context, "Quick Stats"),
               const SizedBox(height: 12),
               _buildFinancialSection(context),
+              const SizedBox(height: 24),
+              _buildSectionTitle(context, S.dashBackupSection.tr),
+              const SizedBox(height: 12),
+              _buildBackupActions(context),
               const SizedBox(height: 24),
             ],
           ),
@@ -705,6 +713,111 @@ class DashboardScreen extends GetView<DashboardController> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildBackupActions(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: GestureDetector(
+            key: const Key('btn_dashboard_import'),
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              controller.importDataBackup();
+            },
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                vertical: _responsiveSize(context, 16, 18, 20),
+                horizontal: _responsiveSize(context, 12, 14, 16),
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+                boxShadow: AppColors.cardShadow,
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.file_download_outlined,
+                    color: AppColors.statusCutting,
+                    size: _responsiveSize(context, 24, 28, 32),
+                  ),
+                  SizedBox(height: _responsiveSize(context, 6, 8, 10)),
+                  Text(
+                    S.dashImportBtn.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: _responsiveSize(context, 12, 13, 14),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    S.dashImportBtnSub.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: _responsiveSize(context, 10, 11, 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: _responsiveSize(context, 10, 12, 14)),
+        Expanded(
+          child: GestureDetector(
+            key: const Key('btn_dashboard_export'),
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              controller.openExportDialog();
+            },
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                vertical: _responsiveSize(context, 16, 18, 20),
+                horizontal: _responsiveSize(context, 12, 14, 16),
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: AppColors.cardShadow,
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.backup_outlined,
+                    color: Colors.white,
+                    size: _responsiveSize(context, 24, 28, 32),
+                  ),
+                  SizedBox(height: _responsiveSize(context, 6, 8, 10)),
+                  Text(
+                    S.dashExportBtn.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: _responsiveSize(context, 12, 13, 14),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    S.dashExportBtnSub.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: _responsiveSize(context, 10, 11, 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

@@ -35,15 +35,30 @@ class _MeasurementDashboardMatrixState extends State<MeasurementDashboardMatrix>
   );
 
   late final List<MeasurementMatrixField> _orderedFields;
+  late final Map<String, bool> _categoryExpanded;
 
   @override
   void initState() {
     super.initState();
     _orderedFields = allMeasurementMatrixFields;
+    _categoryExpanded = {
+      for (final category in measurementMatrixCategories)
+        category.id: _isCategoryInitiallyExpanded(category),
+    };
   }
 
-  int _focusIndexForKey(String key) {
-    return _orderedFields.indexWhere((f) => f.key == key);
+  bool _isCategoryInitiallyExpanded(MeasurementMatrixCategory category) {
+    if (!category.collapsible) return true;
+    final hasSavedValue = category.fields.any(
+      (field) => widget.valueControllers[field.key]?.text.trim().isNotEmpty ?? false,
+    );
+    return category.initiallyExpanded || hasSavedValue;
+  }
+
+  int? _focusIndexForKey(String key) {
+    final index = _orderedFields.indexWhere((f) => f.key == key);
+    if (index < 0) return null;
+    return index;
   }
 
   void _focusNextFrom(int index) {
@@ -69,32 +84,21 @@ class _MeasurementDashboardMatrixState extends State<MeasurementDashboardMatrix>
                 _CategoryHeader(
                   titleUrdu: category.titleUrdu,
                   titleRoman: category.titleRoman,
+                  collapsible: category.collapsible,
+                  isExpanded: _categoryExpanded[category.id] ?? true,
+                  onToggle: category.collapsible
+                      ? () => setState(() {
+                            _categoryExpanded[category.id] =
+                                !(_categoryExpanded[category.id] ?? true);
+                          })
+                      : null,
                 ),
-                const SizedBox(height: 10),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    mainAxisExtent: 52,
-                  ),
-                  itemCount: category.fields.length,
-                  itemBuilder: (context, index) {
-                    final field = category.fields[index];
-                    final focusIndex = _focusIndexForKey(field.key);
-                    return _MeasurementGridCell(
-                      field: field,
-                      controller: widget.valueControllers[field.key]!,
-                      focusNode: widget.focusNodes[focusIndex],
-                      isLastMetric: focusIndex == widget.focusNodes.length - 1,
-                      onNext: () => _focusNextFrom(focusIndex),
-                      onDone: () => widget.notesFocusNode.requestFocus(),
-                    );
-                  },
-                ),
-                const SizedBox(height: 16),
+                if (_categoryExpanded[category.id] ?? true) ...[
+                  const SizedBox(height: 10),
+                  ..._buildCategoryFields(category, crossAxisCount),
+                  const SizedBox(height: 16),
+                ] else
+                  const SizedBox(height: 8),
               ],
               _CategoryHeader(
                 titleUrdu: 'تفصیل',
@@ -111,20 +115,83 @@ class _MeasurementDashboardMatrixState extends State<MeasurementDashboardMatrix>
       },
     );
   }
+
+  List<Widget> _buildCategoryFields(
+    MeasurementMatrixCategory category,
+    int crossAxisCount,
+  ) {
+    final widgets = <Widget>[];
+    final gridFields = <MeasurementMatrixField>[];
+
+    void flushGrid() {
+      if (gridFields.isEmpty) return;
+      final batch = List<MeasurementMatrixField>.from(gridFields);
+      gridFields.clear();
+      widgets.add(
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            mainAxisExtent: 52,
+          ),
+          itemCount: batch.length,
+          itemBuilder: (context, index) {
+            final field = batch[index];
+            return _buildFieldCell(field);
+          },
+        ),
+      );
+    }
+
+    for (final field in category.fields) {
+      if (field.fullWidth) {
+        flushGrid();
+        widgets.add(_buildFieldCell(field, fullWidth: true));
+        widgets.add(const SizedBox(height: 8));
+      } else {
+        gridFields.add(field);
+      }
+    }
+    flushGrid();
+    return widgets;
+  }
+
+  Widget _buildFieldCell(MeasurementMatrixField field, {bool fullWidth = false}) {
+    final focusIndex = _focusIndexForKey(field.key);
+    return _MeasurementFieldCell(
+      field: field,
+      controller: widget.valueControllers[field.key]!,
+      focusNode: focusIndex != null ? widget.focusNodes[focusIndex] : null,
+      isLastMetric: focusIndex == widget.focusNodes.length - 1,
+      fullWidth: fullWidth,
+      onNext: focusIndex != null ? () => _focusNextFrom(focusIndex) : null,
+      onDone: () => widget.notesFocusNode.requestFocus(),
+      onChanged: () => setState(() {}),
+    );
+  }
 }
 
 class _CategoryHeader extends StatelessWidget {
   const _CategoryHeader({
     required this.titleUrdu,
     required this.titleRoman,
+    this.collapsible = false,
+    this.isExpanded = true,
+    this.onToggle,
   });
 
   final String titleUrdu;
   final String titleRoman;
+  final bool collapsible;
+  final bool isExpanded;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final content = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.primarySurface,
@@ -168,106 +235,258 @@ class _CategoryHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (collapsible)
+            Icon(
+              isExpanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+              color: AppColors.primary,
+              size: 24,
+            ),
         ],
+      ),
+    );
+
+    if (!collapsible || onToggle == null) return content;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onToggle,
+        borderRadius: BorderRadius.circular(10),
+        child: content,
       ),
     );
   }
 }
 
-class _MeasurementGridCell extends StatelessWidget {
-  const _MeasurementGridCell({
+class _MeasurementFieldCell extends StatelessWidget {
+  const _MeasurementFieldCell({
     required this.field,
     required this.controller,
-    required this.focusNode,
-    required this.isLastMetric,
-    required this.onNext,
     required this.onDone,
+    required this.onChanged,
+    this.focusNode,
+    this.isLastMetric = false,
+    this.fullWidth = false,
+    this.onNext,
   });
 
   final MeasurementMatrixField field;
   final TextEditingController controller;
-  final FocusNode focusNode;
+  final FocusNode? focusNode;
   final bool isLastMetric;
-  final VoidCallback onNext;
+  final bool fullWidth;
+  final VoidCallback? onNext;
   final VoidCallback onDone;
+  final VoidCallback onChanged;
+
+  InputDecoration _inputDecoration({String? hint}) {
+    return InputDecoration(
+      isDense: true,
+      hintText: hint,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      filled: true,
+      fillColor: AppColors.background,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(
+        horizontal: fullWidth ? 12 : 8,
+        vertical: fullWidth ? 10 : 4,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.border, width: 1.2),
         boxShadow: AppColors.cardShadow,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            flex: 11,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  field.labelRoman,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _MeasurementDashboardMatrixState._metricStyle,
-                ),
-                Text(
-                  field.labelUrdu,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.rtl,
-                  style: _MeasurementDashboardMatrixState._metricStyle.copyWith(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
+      child: field.kind == MeasurementFieldKind.toggle
+          ? _buildToggleRow()
+          : fullWidth
+              ? _buildFullWidthField()
+              : _buildCompactField(),
+    );
+  }
+
+  Widget _buildLabelColumn({bool compact = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          field.labelRoman,
+          maxLines: compact ? 1 : 2,
+          overflow: TextOverflow.ellipsis,
+          style: _MeasurementDashboardMatrixState._metricStyle.copyWith(
+            fontSize: compact ? 13 : 14,
           ),
-          const SizedBox(width: 4),
-          Expanded(
-            flex: 9,
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              textInputAction:
-                  isLastMetric ? TextInputAction.done : TextInputAction.next,
-              textAlign: TextAlign.center,
-              style: _MeasurementDashboardMatrixState._metricStyle,
-              decoration: InputDecoration(
-                isDense: true,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                filled: true,
-                fillColor: AppColors.background,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide:
-                      const BorderSide(color: AppColors.primary, width: 1.5),
-                ),
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
-              ],
-              onSubmitted: (_) => isLastMetric ? onDone() : onNext(),
-            ),
+        ),
+        Text(
+          field.labelUrdu,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textDirection: TextDirection.rtl,
+          style: _MeasurementDashboardMatrixState._metricStyle.copyWith(
+            fontSize: compact ? 11 : 12,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildToggleRow() {
+    final isOn = isToggleFieldValueTrue(controller.text);
+    return Row(
+      children: [
+        Expanded(child: _buildLabelColumn()),
+        Switch.adaptive(
+          value: isOn,
+          activeTrackColor: AppColors.primary.withValues(alpha: 0.45),
+          activeThumbColor: AppColors.primary,
+          onChanged: (value) {
+            controller.text = value ? toggleYesValue : '';
+            onChanged();
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFullWidthField() {
+    if (field.kind == MeasurementFieldKind.select) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildLabelColumn(),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: controller.text.isEmpty ? null : controller.text,
+            decoration: _inputDecoration(hint: 'Select…'),
+            isExpanded: true,
+            style: _MeasurementDashboardMatrixState._metricStyle,
+            items: field.options
+                .map(
+                  (option) => DropdownMenuItem(
+                    value: option,
+                    child: Text(option),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) {
+              controller.text = value ?? '';
+              onChanged();
+            },
           ),
         ],
-      ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildLabelColumn(),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          focusNode: focusNode,
+          keyboardType: field.kind == MeasurementFieldKind.numeric
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : TextInputType.text,
+          textInputAction: TextInputAction.next,
+          style: _MeasurementDashboardMatrixState._metricStyle,
+          decoration: _inputDecoration(),
+          inputFormatters: field.kind == MeasurementFieldKind.numeric
+              ? [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))]
+              : null,
+          onChanged: (_) => onChanged(),
+          onSubmitted: (_) {
+            if (onNext != null) {
+              onNext!();
+            } else {
+              onDone();
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCompactField() {
+    if (field.kind == MeasurementFieldKind.select) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          _buildLabelColumn(compact: true),
+          const SizedBox(height: 4),
+          DropdownButtonFormField<String>(
+            value: controller.text.isEmpty ? null : controller.text,
+            decoration: _inputDecoration(),
+            isExpanded: true,
+            style: _MeasurementDashboardMatrixState._metricStyle.copyWith(fontSize: 12),
+            items: field.options
+                .map(
+                  (option) => DropdownMenuItem(
+                    value: option,
+                    child: Text(option, overflow: TextOverflow.ellipsis),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) {
+              controller.text = value ?? '';
+              onChanged();
+            },
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(flex: 11, child: _buildLabelColumn(compact: true)),
+        const SizedBox(width: 4),
+        Expanded(
+          flex: 9,
+          child: TextField(
+            controller: controller,
+            focusNode: focusNode,
+            keyboardType: field.kind == MeasurementFieldKind.numeric
+                ? const TextInputType.numberWithOptions(decimal: true)
+                : TextInputType.text,
+            textInputAction:
+                isLastMetric ? TextInputAction.done : TextInputAction.next,
+            textAlign: TextAlign.center,
+            style: _MeasurementDashboardMatrixState._metricStyle,
+            decoration: _inputDecoration(),
+            inputFormatters: field.kind == MeasurementFieldKind.numeric
+                ? [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))]
+                : null,
+            onSubmitted: (_) {
+              if (isLastMetric) {
+                onDone();
+              } else {
+                onNext?.call();
+              }
+            },
+          ),
+        ),
+      ],
     );
   }
 }

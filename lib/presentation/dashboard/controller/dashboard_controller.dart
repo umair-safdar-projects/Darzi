@@ -1,6 +1,9 @@
 import 'package:get/get.dart';
 import 'package:darzis/data/models/order_model.dart';
 import 'package:darzis/data/providers/local_storage_service.dart';
+import 'package:darzis/l10n/app_strings.dart';
+import 'package:darzis/presentation/digital_register/controller/digital_register_controller.dart';
+import 'package:darzis/presentation/widgets/advanced_export_dialog.dart';
 
 class DashboardController extends GetxController {
   final LocalStorageService _storage = Get.find<LocalStorageService>();
@@ -29,6 +32,8 @@ class DashboardController extends GetxController {
   // ── Monthly Revenue ────────────────────────────────────────────────────────
   var monthlyRevenue = <String, double>{}.obs;
 
+  var shopDisplayName = ''.obs;
+
   @override
   void onInit() {
     super.onInit();
@@ -36,6 +41,7 @@ class DashboardController extends GetxController {
   }
 
   void refreshAll() {
+    _loadShopDisplayName();
     _computeStatusCounts();
     _computeFinancials();
     _computeStressMeter();
@@ -44,6 +50,11 @@ class DashboardController extends GetxController {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
+  void _loadShopDisplayName() {
+    final name = _storage.shopSettings.shopName.trim();
+    shopDisplayName.value = name.isNotEmpty ? name : S.dashTitle.tr;
+  }
+
   void _computeStatusCounts() {
     int cutting = 0, stitching = 0, trial = 0, ready = 0, overdue = 0;
 
@@ -146,5 +157,14 @@ class DashboardController extends GetxController {
       map[key] = (map[key] ?? 0) + order.totalAmount;
     }
     monthlyRevenue.value = map;
+  }
+
+  void importDataBackup() {
+    if (!Get.isRegistered<DigitalRegisterController>()) return;
+    Get.find<DigitalRegisterController>().importBackup();
+  }
+
+  void openExportDialog() {
+    showAdvancedExportDialog();
   }
 }
