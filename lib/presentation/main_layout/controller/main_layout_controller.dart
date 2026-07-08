@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:darzis/data/services/home_widget_service.dart';
 import 'package:darzis/data/services/notification_service.dart';
+import 'package:darzis/data/services/widget_action_service.dart';
 import 'package:darzis/presentation/customer_list/controller/customer_list_controller.dart';
 
 class MainLayoutController extends GetxController with WidgetsBindingObserver {
@@ -13,6 +16,12 @@ class MainLayoutController extends GetxController with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     NotificationService.refreshAll();
     HomeWidgetService.syncFromStorage();
+    unawaited(_captureWidgetAction());
+  }
+
+  Future<void> _captureWidgetAction() async {
+    await WidgetActionService.capturePendingWidgetAction();
+    WidgetActionService.tryExecutePendingWidgetAction();
   }
 
   @override
@@ -26,6 +35,7 @@ class MainLayoutController extends GetxController with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       NotificationService.refreshAll();
       HomeWidgetService.syncFromStorage();
+      unawaited(_captureWidgetAction());
     }
   }
 

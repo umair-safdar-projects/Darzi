@@ -40,17 +40,17 @@ class OrderWidgetProvider : HomeWidgetProvider() {
 
                         setOnClickPendingIntent(
                             R.id.widget_quick_add,
-                            widgetLaunchIntent(context, REQUEST_QUICK_ADD),
+                            widgetLaunchIntent(context, REQUEST_QUICK_ADD, ACTION_QUICK_ADD),
                         )
 
                         setOnClickPendingIntent(
                             R.id.widget_btn_export,
-                            widgetLaunchIntent(context, REQUEST_EXPORT),
+                            widgetLaunchIntent(context, REQUEST_EXPORT, ACTION_BACKUP_DIALOG),
                         )
 
                         setOnClickPendingIntent(
                             R.id.widget_btn_import,
-                            widgetLaunchIntent(context, REQUEST_IMPORT),
+                            widgetLaunchIntent(context, REQUEST_IMPORT, ACTION_IMPORT_FLOW),
                         )
                     } catch (e: Exception) {
                         Log.w(TAG, "Widget click intents skipped", e)
@@ -64,9 +64,16 @@ class OrderWidgetProvider : HomeWidgetProvider() {
         }
     }
 
-    private fun widgetLaunchIntent(context: Context, requestCode: Int): PendingIntent {
+    private fun widgetLaunchIntent(
+        context: Context,
+        requestCode: Int,
+        widgetAction: String? = null,
+    ): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             action = HomeWidgetLaunchIntent.HOME_WIDGET_LAUNCH_ACTION
+            if (widgetAction != null) {
+                putExtra(EXTRA_WIDGET_ACTION, widgetAction)
+            }
         }
 
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
@@ -79,6 +86,11 @@ class OrderWidgetProvider : HomeWidgetProvider() {
 
     companion object {
         private const val TAG = "OrderWidgetProvider"
+
+        const val EXTRA_WIDGET_ACTION = "widget_action"
+        const val ACTION_QUICK_ADD = "quick_add"
+        const val ACTION_BACKUP_DIALOG = "backup_dialog"
+        const val ACTION_IMPORT_FLOW = "import_flow"
 
         private const val REQUEST_OPEN_APP = 1
         private const val REQUEST_QUICK_ADD = 2

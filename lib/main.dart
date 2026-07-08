@@ -10,6 +10,7 @@ import 'package:darzis/data/services/cloud_sync_service.dart';
 import 'package:darzis/data/services/notification_service.dart';
 import 'package:darzis/data/services/home_widget_service.dart';
 import 'package:darzis/data/services/language_service.dart';
+import 'package:darzis/data/services/widget_action_service.dart';
 import 'package:darzis/l10n/app_translations.dart';
 import 'package:darzis/presentation/digital_register/controller/digital_register_controller.dart';
 
@@ -38,6 +39,7 @@ Future<void> initServices() async {
   await NotificationService.init();
   await NotificationService.refreshAll();
   await HomeWidgetService.init();
+  await WidgetActionService.capturePendingWidgetAction();
 
   try {
     await Get.putAsync(() => CloudSyncService().init());

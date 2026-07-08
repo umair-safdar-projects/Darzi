@@ -4,6 +4,7 @@ import 'package:darzis/data/providers/local_storage_service.dart';
 import 'package:darzis/l10n/app_strings.dart';
 import 'package:darzis/presentation/digital_register/controller/digital_register_controller.dart';
 import 'package:darzis/presentation/widgets/advanced_export_dialog.dart';
+import 'package:darzis/data/services/widget_action_service.dart';
 
 class DashboardController extends GetxController {
   final LocalStorageService _storage = Get.find<LocalStorageService>();
@@ -38,6 +39,12 @@ class DashboardController extends GetxController {
   void onInit() {
     super.onInit();
     refreshAll();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    WidgetActionService.tryExecutePendingWidgetAction();
   }
 
   void refreshAll() {
