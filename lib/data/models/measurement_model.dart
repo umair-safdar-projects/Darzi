@@ -37,12 +37,6 @@ class MeasurementModel extends HiveObject {
   @HiveField(10)
   double shalwarMori = 0.0;
 
-  @HiveField(11)
-  String? fabricImagePath;
-
-  @HiveField(12)
-  String? designImagePath;
-
   @HiveField(13)
   DateTime? lastUpdated;
 

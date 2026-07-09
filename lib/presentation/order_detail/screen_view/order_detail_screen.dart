@@ -1,11 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:darzis/core/theme/app_colors.dart';
 import 'package:darzis/presentation/widgets/edit_order_portal_sheet.dart';
 import 'package:darzis/presentation/widgets/whatsapp_template_sheet.dart';
 import 'package:darzis/presentation/widgets/worker_share_card.dart';
+import 'package:darzis/presentation/widgets/order_reference_photos_section.dart';
 import '../controller/order_detail_controller.dart';
 import 'package:darzis/presentation/digital_register/controller/digital_register_controller.dart';
 import 'package:darzis/l10n/app_strings.dart';
@@ -338,115 +337,12 @@ class OrderDetailScreen extends GetView<OrderDetailController> {
   }
 
   Widget _buildPhotosSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'REFERENCE PHOTOS',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.5),
-            ),
-            TextButton.icon(
-              onPressed: () => _showPhotoPickerMenu(context),
-              icon: const Icon(Icons.add_a_photo, size: 16, color: AppColors.accentGold),
-              label: const Text('Add Photo', style: TextStyle(color: AppColors.accentGold)),
-            )
-          ],
-        ),
-        const SizedBox(height: 8),
-        Obx(() {
-          final photos = controller.photoPaths;
-          if (photos.isEmpty) {
-            return Container(
-              height: 100,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border, style: BorderStyle.solid),
-              ),
-              child: const Center(
-                child: Text('No photos added', style: TextStyle(color: AppColors.textMuted)),
-              ),
-            );
-          }
-
-          return GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: photos.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemBuilder: (context, index) {
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.file(
-                      File(photos[index]),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: GestureDetector(
-                      onTap: () => controller.removePhoto(index),
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Colors.black54,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.close, size: 14, color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          );
-        }),
-      ],
-    );
-  }
-
-  void _showPhotoPickerMenu(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColors.textMain),
-                title: const Text('Take a Photo', style: TextStyle(color: AppColors.textMain)),
-                onTap: () {
-                  Get.back();
-                  controller.pickImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColors.textMain),
-                title: const Text('Choose from Gallery', style: TextStyle(color: AppColors.textMain)),
-                onTap: () {
-                  Get.back();
-                  controller.pickImage(ImageSource.gallery);
-                },
-              ),
-            ],
-          ),
-        );
-      },
+    return Obx(
+      () => OrderReferencePhotosSection(
+        photoPaths: controller.photoPaths.toList(),
+        onPickPhoto: controller.pickImage,
+        onRemovePhoto: controller.removePhoto,
+      ),
     );
   }
 

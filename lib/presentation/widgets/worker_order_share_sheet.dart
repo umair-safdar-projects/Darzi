@@ -10,8 +10,8 @@ import 'package:darzis/data/models/measurement_model.dart';
 import 'package:darzis/data/models/worker_model.dart';
 import 'package:darzis/data/providers/local_storage_service.dart';
 import 'package:darzis/core/routes/app_routes.dart';
-import 'package:darzis/data/services/worker_order_share_service.dart';
-import 'package:darzis/data/services/whatsapp_template_service.dart';
+import 'package:darzis/data/services/karigar_receipt_share_service.dart';
+import 'package:darzis/presentation/widgets/karigar_receipt_template.dart';
 import 'package:darzis/l10n/app_strings.dart';
 
 class WorkerOrderShareSheet extends StatefulWidget {
@@ -33,26 +33,18 @@ class WorkerOrderShareSheet extends StatefulWidget {
 class _WorkerOrderShareSheetState extends State<WorkerOrderShareSheet> {
   final _storage = Get.find<LocalStorageService>();
   WorkerModel? _selectedWorker;
-  late final String _message;
   bool _sending = false;
 
   @override
   void initState() {
     super.initState();
-    _message = WorkerOrderShareService.buildWorkSheet(
-      order: widget.order,
-      shopName: _storage.shopSettings.shopName,
-      customer: widget.customer,
-      measurement: widget.measurement,
-    );
-
     final workers = _storage.workersBox.values.toList();
     if (workers.length == 1) {
       _selectedWorker = workers.first;
     }
   }
 
-  Future<void> _send() async {
+  Future<void> _sendImageReceipt() async {
     if (_selectedWorker == null ||
         PhoneUtils.formatPakistaniNumber(_selectedWorker!.phone.trim()).isEmpty) {
       AppNotifier.error(S.workerShareSelectRequired.tr, S.workerShareSelectRequiredSub.tr);
@@ -62,13 +54,19 @@ class _WorkerOrderShareSheetState extends State<WorkerOrderShareSheet> {
     setState(() => _sending = true);
     HapticFeedback.mediumImpact();
 
-    final phone = PhoneUtils.formatPakistaniNumber(_selectedWorker!.phone.trim());
+    final workerName = _selectedWorker!.name.trim();
+    final orderNo = widget.order.orderNumber;
 
     try {
-      await WhatsAppTemplateService.launch(phone, _message);
+      await KarigarReceiptShareService.shareOrderImageToKarigar(
+        order: widget.order,
+        shopName: _storage.shopSettings.shopName,
+        workerPhone: _selectedWorker!.phone,
+        customer: widget.customer,
+        measurement: widget.measurement,
+        shareText: 'Karigar sheet — $orderNo ($workerName)',
+      );
       if (mounted) Get.back();
-    } catch (_) {
-      AppNotifier.error(S.couldNotOpenWhatsApp.tr, S.whatsAppNotFound.tr);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -78,6 +76,8 @@ class _WorkerOrderShareSheetState extends State<WorkerOrderShareSheet> {
   Widget build(BuildContext context) {
     final workers = _storage.workersBox.values.toList();
     final screenHeight = MediaQuery.sizeOf(context).height;
+    final photoCount =
+        KarigarReceiptTemplate.validReferencePhotoPaths(widget.order.photoPaths).length;
 
     return Container(
       constraints: BoxConstraints(
@@ -115,7 +115,7 @@ class _WorkerOrderShareSheetState extends State<WorkerOrderShareSheet> {
                             color: AppColors.whatsApp.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Icon(Icons.engineering_rounded, color: AppColors.whatsApp, size: 24),
+                          child: const Icon(Icons.image_rounded, color: AppColors.whatsApp, size: 24),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -131,7 +131,7 @@ class _WorkerOrderShareSheetState extends State<WorkerOrderShareSheet> {
                                 ),
                               ),
                               Text(
-                                S.workerShareSub.tr,
+                                S.workerShareImageSub.tr,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
@@ -250,15 +250,41 @@ class _WorkerOrderShareSheetState extends State<WorkerOrderShareSheet> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
                 ),
-                child: SingleChildScrollView(
-                  child: Text(
-                    _message,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                      height: 1.45,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      S.workerShareImagePreviewTitle.tr,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '• ${widget.order.orderNumber}',
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    ),
+                    Text(
+                      '• ${widget.order.suitType ?? 'Shalwar Kameez'}',
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    ),
+                    if (photoCount > 0)
+                      Text(
+                        '• $photoCount ${S.designReferencePhotos.tr}',
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                      ),
+                    const SizedBox(height: 10),
+                    Text(
+                      S.workerShareImagePreviewHint.tr,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -270,16 +296,16 @@ class _WorkerOrderShareSheetState extends State<WorkerOrderShareSheet> {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: (_sending || _selectedWorker == null) ? null : _send,
+                  onPressed: (_sending || _selectedWorker == null) ? null : _sendImageReceipt,
                   icon: _sending
                       ? const SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Icon(Icons.send_rounded, color: Colors.white),
+                      : const Icon(Icons.share_rounded, color: Colors.white),
                   label: Text(
-                    S.workerShareSendBtn.tr,
+                    S.workerShareImageBtn.tr,
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
                   ),
                   style: ElevatedButton.styleFrom(

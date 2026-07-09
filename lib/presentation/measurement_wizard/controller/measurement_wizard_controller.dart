@@ -1,36 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:darzis/core/routes/app_routes.dart';
 import 'package:darzis/data/models/measurement_model.dart';
 import 'package:darzis/data/providers/local_storage_service.dart';
-import 'package:darzis/data/services/image_compression_service.dart';
 import 'package:darzis/core/utils/app_notifier.dart';
 import 'package:darzis/presentation/measurement_wizard/model/measurement_matrix_config.dart';
 import 'package:darzis/presentation/customer_profile/controller/customer_profile_controller.dart';
 import 'package:darzis/l10n/app_strings.dart';
 
 class MeasurementWizardController extends GetxController {
-  final ImageCompressionService _compressionService = Get.find<ImageCompressionService>();
   final LocalStorageService _storage = Get.find<LocalStorageService>();
-  final ImagePicker _picker = ImagePicker();
 
   late final String customerId;
-
-  /// 0 = Naap matrix, 1 = Photos (optional)
-  var currentStep = 0.obs;
 
   final matrixControllers = <String, TextEditingController>{};
   final matrixFocusNodes = <FocusNode>[];
   final notesController = TextEditingController();
   final notesFocusNode = FocusNode();
 
-  var fabricImagePath = RxnString();
-  var designImagePath = RxnString();
-
   bool isEditing = false;
-
-  static const _lastStep = 1;
 
   @override
   void onInit() {
@@ -64,10 +52,7 @@ class MeasurementWizardController extends GetxController {
       final bTime = b.lastUpdated ?? DateTime.fromMillisecondsSinceEpoch(0);
       return bTime.compareTo(aTime);
     });
-    final m = existing.first;
-    _applySavedFields(m.displayFields);
-    fabricImagePath.value = m.fabricImagePath;
-    designImagePath.value = m.designImagePath;
+    _applySavedFields(existing.first.displayFields);
   }
 
   void _applySavedFields(Map<String, String> saved) {
@@ -134,50 +119,12 @@ class MeasurementWizardController extends GetxController {
     super.onClose();
   }
 
-  void nextStep() {
-    if (currentStep.value == 0 && !_hasAnyEntry()) {
-      AppNotifier.error(
-        S.addMeasurementsTitle.tr,
-        S.addMeasurementsSub.tr,
-      );
-      return;
-    }
-    if (currentStep.value < _lastStep) {
-      currentStep.value++;
-    }
-  }
-
   bool _hasAnyEntry() {
     final fields = _collectCustomFields();
     return fields.entries.any(
       (e) => e.key != measurementNotesKey && e.value.isNotEmpty,
     );
   }
-
-  void previousStep() {
-    if (currentStep.value > 0) {
-      currentStep.value--;
-    }
-  }
-
-  Future<void> captureFabricPhoto() async {
-    final XFile? photo = await _picker.pickImage(source: ImageSource.camera);
-    if (photo != null) {
-      final path = await _compressionService.compressAndSaveImage(photo);
-      if (path != null) fabricImagePath.value = path;
-    }
-  }
-
-  Future<void> captureDesignPhoto() async {
-    final XFile? photo = await _picker.pickImage(source: ImageSource.camera);
-    if (photo != null) {
-      final path = await _compressionService.compressAndSaveImage(photo);
-      if (path != null) designImagePath.value = path;
-    }
-  }
-
-  void clearFabricPhoto() => fabricImagePath.value = null;
-  void clearDesignPhoto() => designImagePath.value = null;
 
   void _persistMeasurement(Map<String, String> customFields) {
     final now = DateTime.now();
@@ -193,8 +140,6 @@ class MeasurementWizardController extends GetxController {
       });
       final measurement = existing.first;
       measurement.customFields = customFields;
-      measurement.fabricImagePath = fabricImagePath.value;
-      measurement.designImagePath = designImagePath.value;
       measurement.lastUpdated = now;
       measurement.save();
       return;
@@ -205,8 +150,6 @@ class MeasurementWizardController extends GetxController {
       ..id = id
       ..customerId = customerId
       ..customFields = customFields
-      ..fabricImagePath = fabricImagePath.value
-      ..designImagePath = designImagePath.value
       ..lastUpdated = now
       ..isSynced = false);
   }

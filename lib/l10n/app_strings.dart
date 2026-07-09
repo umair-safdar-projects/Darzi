@@ -166,6 +166,8 @@ abstract class S {
   static const instructionsLabel = 'instructionsLabel';
   static const instructionsHint = 'instructionsHint';
   static const referencePhotos = 'referencePhotos';
+  static const designReferencePhotos = 'designReferencePhotos';
+  static const designReferencePhotosHint = 'designReferencePhotosHint';
   static const addPhoto = 'addPhoto';
   static const noPhotos = 'noPhotos';
   static const takePhoto = 'takePhoto';
@@ -436,6 +438,10 @@ abstract class S {
   static const workerShareTitle = 'workerShareTitle';
   static const workerShareSub = 'workerShareSub';
   static const workerShareCardSub = 'workerShareCardSub';
+  static const workerShareImageSub = 'workerShareImageSub';
+  static const workerShareImagePreviewTitle = 'workerShareImagePreviewTitle';
+  static const workerShareImagePreviewHint = 'workerShareImagePreviewHint';
+  static const workerShareImageBtn = 'workerShareImageBtn';
   static const workerSharePickWorker = 'workerSharePickWorker';
   static const workerSharePhoneHint = 'workerSharePhoneHint';
   static const workerShareSendBtn = 'workerShareSendBtn';

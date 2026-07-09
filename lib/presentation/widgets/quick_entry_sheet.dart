@@ -9,6 +9,9 @@ import 'package:darzis/data/models/order_model.dart';
 import 'package:darzis/data/providers/local_storage_service.dart';
 import 'package:darzis/data/services/notification_service.dart';
 import 'package:darzis/data/services/home_widget_service.dart';
+import 'package:darzis/data/services/image_compression_service.dart';
+import 'package:darzis/presentation/widgets/order_reference_photos_section.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:darzis/presentation/customer_list/controller/customer_list_controller.dart';
 import 'package:darzis/presentation/digital_register/controller/digital_register_controller.dart';
 import 'package:darzis/presentation/dashboard/controller/dashboard_controller.dart' as darzis_dashboard;
@@ -33,6 +36,8 @@ class QuickEntrySheet extends StatefulWidget {
 
 class _QuickEntrySheetState extends State<QuickEntrySheet> {
   final _storage = Get.find<LocalStorageService>();
+  final _compressionService = ImageCompressionService();
+  final _picker = ImagePicker();
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
@@ -42,6 +47,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
   DateTime _deliveryDate = DateTime.now().add(const Duration(days: 7));
   bool _isSaving = false;
   final _formKey = GlobalKey<FormState>();
+  final List<String> _photoPaths = [];
 
   final _suitTypes = ['Shalwar Kameez', 'Pant Shirt', 'Sherwani', 'Coat Suit'];
 
@@ -99,6 +105,18 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
     });
   }
 
+  Future<void> _pickPhoto(ImageSource source) async {
+    final photo = await _picker.pickImage(source: source);
+    if (photo == null) return;
+    final path = await _compressionService.compressAndSaveImage(photo);
+    if (path == null) return;
+    setState(() => _photoPaths.add(path));
+  }
+
+  Future<void> _removePhoto(int index) async {
+    setState(() => _photoPaths.removeAt(index));
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -145,6 +163,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       ..advancePaid = advance
       ..suitType = _suitType
       ..deliveryDate = _deliveryDate
+      ..photoPaths = _photoPaths.isEmpty ? null : List<String>.from(_photoPaths)
       ..isSynced = false;
     _storage.ordersBox.add(order);
 
@@ -418,6 +437,12 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                   ],
                 ),
               ),
+            ),
+            SizedBox(height: _responsiveSize(context, 20, 24, 28)),
+            OrderReferencePhotosSection(
+              photoPaths: _photoPaths,
+              onPickPhoto: _pickPhoto,
+              onRemovePhoto: _removePhoto,
             ),
             SizedBox(height: _responsiveSize(context, 28, 32, 36)),
             // Save button

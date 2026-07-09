@@ -28,8 +28,6 @@ class MeasurementModelAdapter extends TypeAdapter<MeasurementModel> {
       ..gheera = fields[8] as double
       ..shalwarLength = fields[9] as double
       ..shalwarMori = fields[10] as double
-      ..fabricImagePath = fields[11] as String?
-      ..designImagePath = fields[12] as String?
       ..lastUpdated = fields[13] as DateTime?
       ..isSynced = fields[14] as bool
       ..customFields = (fields[15] as Map?)?.cast<String, String>() ?? {};
@@ -38,7 +36,7 @@ class MeasurementModelAdapter extends TypeAdapter<MeasurementModel> {
   @override
   void write(BinaryWriter writer, MeasurementModel obj) {
     writer
-      ..writeByte(16)
+      ..writeByte(14)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -61,10 +59,6 @@ class MeasurementModelAdapter extends TypeAdapter<MeasurementModel> {
       ..write(obj.shalwarLength)
       ..writeByte(10)
       ..write(obj.shalwarMori)
-      ..writeByte(11)
-      ..write(obj.fabricImagePath)
-      ..writeByte(12)
-      ..write(obj.designImagePath)
       ..writeByte(13)
       ..write(obj.lastUpdated)
       ..writeByte(14)
