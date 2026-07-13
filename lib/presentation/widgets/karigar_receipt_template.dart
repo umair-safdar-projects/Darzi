@@ -7,6 +7,7 @@ import 'package:darzis/data/models/customer_model.dart';
 import 'package:darzis/data/models/measurement_model.dart';
 import 'package:darzis/data/models/order_model.dart';
 import 'package:darzis/presentation/measurement_wizard/model/measurement_matrix_config.dart';
+import 'package:darzis/presentation/order_wizard/model/order_style_config.dart';
 
 /// Off-screen ledger-style karigar receipt for WhatsApp image sharing.
 class KarigarReceiptTemplate extends StatelessWidget {
@@ -96,22 +97,21 @@ class KarigarReceiptTemplate extends StatelessWidget {
     return items;
   }
 
-  static List<MapEntry<String, String>> _detailRows(
+  static List<MapEntry<String, String>> _orderStylingRows(OrderModel order) {
+    return order.stylingFields.entries.toList();
+  }
+
+  static List<MapEntry<String, String>> _physicalDetailRows(
     Map<String, String> fields,
-    OrderModel order,
   ) {
-    const detailKeys = [
-      'Pocket Details',
-      'Cuff Design',
-      'Pocket Design',
-      'Button Count',
+    const physicalKeys = [
       'Cuff Length',
       'Cuff Width',
       'Pocket Length',
       'Pocket Width',
     ];
     final rows = <MapEntry<String, String>>[];
-    for (final key in detailKeys) {
+    for (final key in physicalKeys) {
       final value = _lookupSpecValue(fields, key);
       if (value != null) {
         rows.add(MapEntry(key, value));
@@ -318,7 +318,8 @@ class KarigarReceiptTemplate extends StatelessWidget {
         : 'Customer';
     final suitType = order.suitType?.trim().isNotEmpty == true
         ? order.suitType!.trim()
-        : _lookupFieldValue(fields, 'Suit Type') ?? 'Shalwar Kameez';
+        : 'Shalwar Kameez';
+    final shirtStyle = order.shirtStyle?.trim();
     final referencePhotos = validReferencePhotoPaths(order.photoPaths);
     final notes = measurementNotesValue(fields);
     final instructions = order.instructions?.trim();
@@ -327,7 +328,8 @@ class KarigarReceiptTemplate extends StatelessWidget {
     final shirtItems = _categoryItems(fields, 'qamis');
     final pajamaItems = _categoryItems(fields, 'shalwar');
     final designItems = _categoryItems(fields, 'design_specs');
-    final detailRows = _detailRows(fields, order);
+    final orderStyleRows = _orderStylingRows(order);
+    final physicalDetailRows = _physicalDetailRows(fields);
 
     return Container(
       width: receiptWidth,
@@ -342,6 +344,7 @@ class KarigarReceiptTemplate extends StatelessWidget {
             customerName: customerName,
             delivery: delivery,
             suitType: suitType,
+            shirtStyle: shirtStyle,
             shopName: shopName,
             phone: customer?.phone,
             status: _statusLabel(order.status),
@@ -361,9 +364,13 @@ class KarigarReceiptTemplate extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           if (designItems.isNotEmpty) _designSpecsTable(designItems),
-          if (detailRows.isNotEmpty) ...[
+          if (orderStyleRows.isNotEmpty) ...[
             const SizedBox(height: 8),
-            _pocketsDetailsTable(detailRows),
+            _orderStylingTable(orderStyleRows),
+          ],
+          if (physicalDetailRows.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _pocketsDetailsTable(physicalDetailRows),
           ],
           if (notes != null && notes.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -491,6 +498,7 @@ class KarigarReceiptTemplate extends StatelessWidget {
     required String customerName,
     required String delivery,
     required String suitType,
+    String? shirtStyle,
     required String shopName,
     String? phone,
     required String status,
@@ -537,6 +545,8 @@ class KarigarReceiptTemplate extends StatelessWidget {
           Row(
             children: [
               Expanded(child: _headerCell('سوٹ / Suit', suitType)),
+              if (shirtStyle != null && shirtStyle.isNotEmpty)
+                Expanded(child: _headerCell('قمیض / Style', shirtStyle)),
               Expanded(child: _headerCell('حالت / Status', status)),
               if (phone != null && phone.isNotEmpty)
                 Expanded(child: _headerCell('فون / Phone', phone)),
@@ -572,12 +582,60 @@ class KarigarReceiptTemplate extends StatelessWidget {
     );
   }
 
+  Widget _orderStylingTable(List<MapEntry<String, String>> rows) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _sectionHeader('آرڈر سٹائل / تفصیل', 'Order Styling Specs'),
+        Table(
+          border: _tableBorder,
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          columnWidths: const {
+            0: FlexColumnWidth(2),
+            1: FlexColumnWidth(3),
+          },
+          children: [
+            for (final row in rows)
+              TableRow(
+                children: [
+                  TableCell(
+                    verticalAlignment: TableCellVerticalAlignment.middle,
+                    child: Padding(
+                      padding: _cellPadding,
+                      child: Text(
+                        _orderStyleLabel(row.key),
+                        style: _labelStyle,
+                      ),
+                    ),
+                  ),
+                  TableCell(
+                    verticalAlignment: TableCellVerticalAlignment.middle,
+                    child: Padding(
+                      padding: _cellPadding,
+                      child: Text(row.value, style: _valueStyle),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  String _orderStyleLabel(String key) {
+    final labels = orderStyleDisplayLabels[key];
+    if (labels != null) return '${labels.$1} / ${labels.$2}';
+    return _detailLabel(key);
+  }
+
   Widget _pocketsDetailsTable(List<MapEntry<String, String>> rows) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _sectionHeader('پاکٹ / تفصیلات', 'Pockets & Details'),
+        _sectionHeader('ناپ تفصیلات', 'Measurement Details'),
         Table(
           border: _tableBorder,
           defaultVerticalAlignment: TableCellVerticalAlignment.middle,
@@ -680,7 +738,7 @@ class KarigarReceiptTemplate extends StatelessWidget {
                         filterQuality: FilterQuality.high,
                         isAntiAlias: true,
                         gaplessPlayback: true,
-                        errorBuilder: (_, __, ___) => const ColoredBox(
+                        errorBuilder: (_, _, _) => const ColoredBox(
                           color: Color(0xFFEEEEEE),
                           child: Icon(Icons.broken_image, color: Colors.black54, size: 36),
                         ),
@@ -694,15 +752,6 @@ class KarigarReceiptTemplate extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  String? _lookupFieldValue(Map<String, String> fields, String key) {
-    if (fields[key]?.isNotEmpty == true) return fields[key];
-    final canonical = matrixKeyForLegacy(key);
-    if (canonical != null && fields[canonical]?.isNotEmpty == true) {
-      return fields[canonical];
-    }
-    return null;
   }
 
   String _statusLabel(String status) {

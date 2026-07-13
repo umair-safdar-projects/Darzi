@@ -16,6 +16,7 @@ import 'package:darzis/presentation/customer_list/controller/customer_list_contr
 import 'package:darzis/presentation/digital_register/controller/digital_register_controller.dart';
 import 'package:darzis/presentation/dashboard/controller/dashboard_controller.dart' as darzis_dashboard;
 
+import 'package:darzis/presentation/order_wizard/widgets/order_style_wizard.dart';
 import 'package:darzis/l10n/app_strings.dart';
 
 // Helper to get responsive sizes based on screen width
@@ -43,22 +44,30 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
   final _priceCtrl = TextEditingController();
   final _advanceCtrl = TextEditingController();
 
-  String _suitType = 'Shalwar Kameez';
+  late final OrderStyleState _styleState;
+
   DateTime _deliveryDate = DateTime.now().add(const Duration(days: 7));
   bool _isSaving = false;
   final _formKey = GlobalKey<FormState>();
   final List<String> _photoPaths = [];
 
-  final _suitTypes = ['Shalwar Kameez', 'Pant Shirt', 'Sherwani', 'Coat Suit'];
-
   @override
   void initState() {
     super.initState();
+    _styleState = OrderStyleState.withControllers();
     final settings = _storage.shopSettings;
 
     if (widget.clonedOrder != null) {
       final order = widget.clonedOrder!;
-      _suitType = order.suitType ?? 'Shalwar Kameez';
+      _styleState.applyFromOrder(
+        suitType: order.suitType,
+        shirtStyle: order.shirtStyle,
+        waistcoatToggle: order.waistcoatToggle,
+        pocketDetail: order.pocketDetail,
+        buttonCount: order.buttonCount ?? 0,
+        cuffDesign: order.cuffDesign,
+        pocketDesign: order.pocketDesign,
+      );
       _priceCtrl.text = order.totalAmount.toStringAsFixed(0);
       _advanceCtrl.text = '0'; // default advance to 0 on clone
 
@@ -82,13 +91,13 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
     _phoneCtrl.dispose();
     _priceCtrl.dispose();
     _advanceCtrl.dispose();
+    _styleState.disposeControllers();
     super.dispose();
   }
 
   void _onSuitTypeChanged(String type) {
     final settings = _storage.shopSettings;
     setState(() {
-      _suitType = type;
       switch (type) {
         case 'Pant Shirt':
           _priceCtrl.text = settings.defaultPantShirtPrice.toStringAsFixed(0);
@@ -161,10 +170,10 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       ..bookingDate = now
       ..totalAmount = total
       ..advancePaid = advance
-      ..suitType = _suitType
       ..deliveryDate = _deliveryDate
       ..photoPaths = _photoPaths.isEmpty ? null : List<String>.from(_photoPaths)
       ..isSynced = false;
+    _styleState.applyToOrder(order);
     _storage.ordersBox.add(order);
 
     if (Get.isRegistered<DigitalRegisterController>()) {
@@ -289,40 +298,9 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
               ),
             ),
             SizedBox(height: _responsiveSize(context, 18, 20, 24)),
-            _buildSectionLabel(context, S.suitType.tr),
-            SizedBox(height: _responsiveSize(context, 10, 12, 16)),
-            Wrap(
-              spacing: _responsiveSize(context, 8, 10, 12),
-              runSpacing: _responsiveSize(context, 8, 10, 12),
-              children: _suitTypes.map((type) {
-                final isSelected = _suitType == type;
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    _onSuitTypeChanged(type);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: _responsiveSize(context, 16, 18, 20),
-                      vertical: _responsiveSize(context, 8, 10, 12),
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primary : AppColors.surface,
-                      borderRadius: BorderRadius.circular(_responsiveSize(context, 12, 14, 16)),
-                      border: isSelected ? null : Border.all(color: AppColors.border),
-                    ),
-                    child: Text(
-                      type,
-                      style: TextStyle(
-                        color: isSelected ? Colors.white : AppColors.textSecondary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: _responsiveSize(context, 13, 14, 15),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
+            OrderStyleWizard(
+              state: _styleState,
+              onSuitTypeChanged: _onSuitTypeChanged,
             ),
             SizedBox(height: _responsiveSize(context, 18, 20, 24)),
             Row(

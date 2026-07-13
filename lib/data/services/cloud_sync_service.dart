@@ -37,12 +37,7 @@ class CloudSyncService extends GetxService {
       // Sync Orders
       final unsyncedOrders = _storage.ordersBox.values.where((o) => !o.isSynced).toList();
       for (var order in unsyncedOrders) {
-        await firestore.collection('orders').doc(order.id).set({
-          'customerId': order.customerId,
-          'status': order.status,
-          'bookingDate': order.bookingDate.toIso8601String(),
-          'totalAmount': order.totalAmount,
-        });
+        await firestore.collection('orders').doc(order.id).set(order.toFirestoreJson());
         order.isSynced = true;
         order.save();
       }

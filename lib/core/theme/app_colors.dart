@@ -2,69 +2,101 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   // ── Scaffold & Background Layers ─────────────────────────────────────────────
-  // Slightly warm-gray for scaffold — gives cards depth to "float" on top
-  static const Color background = Color(0xFFEFEAE0); // Refined warm parchment
-
-  // Card & Sheet surfaces — pure white to float above background
+  static const Color background = Color(0xFFF4F6F9);
   static const Color surface = Color(0xFFFFFFFF);
-
-  // Soft mid-layer for section headers, chips, divider rows
-  static const Color surfaceSoft = Color(0xFFF3EDE3); // Creamy sand
-
-  // Slight elevation — for bottom sheets, dialogs
-  static const Color surfaceVariant = Color(0xFFF8F5F0);
+  static const Color surfaceSoft = Color(0xFFF8FAFC);
+  static const Color surfaceVariant = Color(0xFFF1F5F9);
 
   // ── Borders & Dividers ───────────────────────────────────────────────────────
-  static const Color border = Color(0xFFE0D8CC);       // Slightly richer than before
-  static const Color borderLight = Color(0xFFEDE8DF);
+  static const Color border = Color(0xFFE2E8F0);
+  static const Color borderLight = Color(0xFFF1F5F9);
 
   // ── Typography ───────────────────────────────────────────────────────────────
-  static const Color textPrimary = Color(0xFF1A242F);    // Deep Charcoal Blue
-  static const Color textSecondary = Color(0xFF6B737C);  // Slightly darker for readability
-  static const Color textMuted = Color(0xFF9BA3AC);      // Lightest text — labels, placeholders
-  static const Color textOnDark = Color(0xFFFFFFFF);     // Text on primary/dark surfaces
+  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textSecondary = Color(0xFF475569);
+  static const Color textMuted = Color(0xFF64748B);
+  static const Color textOnDark = Color(0xFFFFFFFF);
 
-  // ── Primary Brand Colors ─────────────────────────────────────────────────────
-  static const Color primary = Color(0xFF1E2A38);        // Deep Slate/Navy Blue
-  static const Color primaryLight = Color(0xFF2D3F52);   // Slightly lighter navy
-  static const Color primaryDark = Color(0xFF0F1520);    // Very deep navy
-  static const Color primarySurface = Color(0xFFE8EDF2); // Navy tint for chips/highlights
+  // ── Primary Brand — Extreme Cobalt ───────────────────────────────────────────
+  static const Color primary = Color(0xFF1D4ED8);
+  static const Color primaryLight = Color(0xFF2563EB);
+  static const Color primaryDark = Color(0xFF1E3A8A);
+  static const Color primarySurface = Color(0xFFEFF6FF);
 
-  // ── Gold Accent ──────────────────────────────────────────────────────────────
-  static const Color accentGold = Color(0xFF9E8155);     // Matte Gold
-  static const Color accentGoldLight = Color(0xFFC8AB7C);// Light Gold
-  static const Color accentGoldSurface = Color(0xFFF5EDD8);// Gold tint background
+  // ── Vibrant Coral Accent ─────────────────────────────────────────────────────
+  static const Color accentCoral = Color(0xFFFF4757);
+  static const Color accentCoralLight = Color(0xFFFF6B81);
+  static const Color accentCoralSurface = Color(0xFFFFF1F2);
 
-  // ── Status Colors ────────────────────────────────────────────────────────────
-  static const Color success = Color(0xFF10B981);        // Emerald Green
-  static const Color successLight = Color(0xFFD1FAE5);
-  static const Color warning = Color(0xFFF59E0B);        // Warm Amber
-  static const Color warningLight = Color(0xFFFEF3C7);
-  static const Color danger = Color(0xFFEF4444);         // Soft Red
-  static const Color dangerLight = Color(0xFFFEE2E2);
-  static const Color info = Color(0xFF3B82F6);           // Blue for info
-  static const Color infoLight = Color(0xFFDBEAFE);
+  // ── Legacy gold (kept for compatibility) ─────────────────────────────────────
+  static const Color accentGold = accentCoral;
+  static const Color accentGoldLight = accentCoralLight;
+  static const Color accentGoldSurface = accentCoralSurface;
 
-  // ── Third-party Brand Colors ─────────────────────────────────────────────────
-  static const Color whatsApp = Color(0xFF25D366);       // WhatsApp Green
+  // ── Status Colors (Cobalt + Coral system) ────────────────────────────────────
+  static const Color success = Color(0xFF059669);
+  static const Color successLight = Color(0xFFECFDF5);
+  static const Color warning = accentCoral;
+  static const Color warningLight = accentCoralSurface;
+  static const Color danger = Color(0xFFDC2626);
+  static const Color dangerLight = Color(0xFFFEF2F2);
+  static const Color info = primary;
+  static const Color infoLight = primarySurface;
+
+  // ── Floating Nav ─────────────────────────────────────────────────────────────
+  static const Color navBarBackground = Color(0xFF1E3A8A);
+  static const Color navIconActive = Color(0xFFFFFFFF);
+  static const Color navIconInactive = Color(0xFFCBD5E1);
+
+  // ── Third-party ──────────────────────────────────────────────────────────────
+  static const Color whatsApp = Color(0xFF25D366);
+
+  // ── Bento Layout Tokens ──────────────────────────────────────────────────────
+  static const double bentoRadius = 30.0;
+  static const double bentoGap = 12.0;
+  static const EdgeInsets bentoPadding = EdgeInsets.all(20);
+
+  // ── Gradients ────────────────────────────────────────────────────────────────
+  static const LinearGradient cobaltCoralGradient = LinearGradient(
+    colors: [primary, accentCoral],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient cobaltGradient = LinearGradient(
+    colors: [primaryLight, primaryDark],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 
   // ── Shadows ──────────────────────────────────────────────────────────────────
   static List<BoxShadow> get cardShadow => [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.05),
-      blurRadius: 15,
-      spreadRadius: 0,
-      offset: const Offset(0, 5),
-    ),
-  ];
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.06),
+          blurRadius: 20,
+          spreadRadius: 0,
+          offset: const Offset(0, 6),
+        ),
+      ];
 
-  // ── Deprecated Aliases (kept for compatibility) ──────────────────────────────
+  static List<BoxShadow> get bentoShadow => cardShadow;
+
+  static List<BoxShadow> get navBarShadow => [
+        BoxShadow(
+          color: primaryDark.withValues(alpha: 0.35),
+          blurRadius: 24,
+          spreadRadius: 0,
+          offset: const Offset(0, 10),
+        ),
+      ];
+
+  // ── Deprecated Aliases ───────────────────────────────────────────────────────
   static const Color textMain = textPrimary;
   static const Color textTertiary = textMuted;
-  static const Color secondary = accentGold;
+  static const Color secondary = accentCoral;
   static const Color accentBronze = primaryDark;
-  static const Color statusCutting = warning;
-  static const Color statusStitching = info;
-  static const Color statusReady = success;
+  static const Color statusCutting = primary;
+  static const Color statusStitching = accentCoral;
+  static const Color statusReady = primaryDark;
   static const Color statusOverdue = danger;
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:darzis/core/theme/app_colors.dart';
 import 'package:darzis/presentation/measurement_wizard/model/measurement_matrix_config.dart';
+import 'package:darzis/presentation/widgets/bento_tile.dart';
 
 /// High-speed single-page measurement grid for master tailors.
 class MeasurementDashboardMatrix extends StatefulWidget {
@@ -81,7 +82,7 @@ class _MeasurementDashboardMatrixState extends State<MeasurementDashboardMatrix>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final category in measurementMatrixCategories) ...[
-                _CategoryHeader(
+                _CategoryBentoSection(
                   titleUrdu: category.titleUrdu,
                   titleRoman: category.titleRoman,
                   collapsible: category.collapsible,
@@ -92,22 +93,34 @@ class _MeasurementDashboardMatrixState extends State<MeasurementDashboardMatrix>
                                 !(_categoryExpanded[category.id] ?? true);
                           })
                       : null,
+                  child: (_categoryExpanded[category.id] ?? true)
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 12),
+                            ..._buildCategoryFields(category, crossAxisCount),
+                          ],
+                        )
+                      : null,
                 ),
-                if (_categoryExpanded[category.id] ?? true) ...[
-                  const SizedBox(height: 10),
-                  ..._buildCategoryFields(category, crossAxisCount),
-                  const SizedBox(height: 16),
-                ] else
-                  const SizedBox(height: 8),
+                const SizedBox(height: AppColors.bentoGap),
               ],
-              _CategoryHeader(
-                titleUrdu: 'تفصیل',
-                titleRoman: 'Tafseel / Notes',
-              ),
-              const SizedBox(height: 10),
-              _TafseelField(
-                controller: widget.notesController,
-                focusNode: widget.notesFocusNode,
+              BentoTile(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _CategoryHeader(
+                      titleUrdu: 'تفصیل',
+                      titleRoman: 'Tafseel / Notes',
+                    ),
+                    const SizedBox(height: 12),
+                    _TafseelField(
+                      controller: widget.notesController,
+                      focusNode: widget.notesFocusNode,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -133,9 +146,9 @@ class _MeasurementDashboardMatrixState extends State<MeasurementDashboardMatrix>
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            mainAxisExtent: 52,
+            mainAxisSpacing: AppColors.bentoGap,
+            crossAxisSpacing: AppColors.bentoGap,
+            mainAxisExtent: 56,
           ),
           itemCount: batch.length,
           itemBuilder: (context, index) {
@@ -150,7 +163,7 @@ class _MeasurementDashboardMatrixState extends State<MeasurementDashboardMatrix>
       if (field.fullWidth) {
         flushGrid();
         widgets.add(_buildFieldCell(field, fullWidth: true));
-        widgets.add(const SizedBox(height: 8));
+        widgets.add(const SizedBox(height: AppColors.bentoGap));
       } else {
         gridFields.add(field);
       }
@@ -174,13 +187,14 @@ class _MeasurementDashboardMatrixState extends State<MeasurementDashboardMatrix>
   }
 }
 
-class _CategoryHeader extends StatelessWidget {
-  const _CategoryHeader({
+class _CategoryBentoSection extends StatelessWidget {
+  const _CategoryBentoSection({
     required this.titleUrdu,
     required this.titleRoman,
-    this.collapsible = false,
-    this.isExpanded = true,
+    required this.collapsible,
+    required this.isExpanded,
     this.onToggle,
+    this.child,
   });
 
   final String titleUrdu;
@@ -188,72 +202,88 @@ class _CategoryHeader extends StatelessWidget {
   final bool collapsible;
   final bool isExpanded;
   final VoidCallback? onToggle;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
-    final content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.primarySurface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
+    return BentoTile(
+      onTap: collapsible ? onToggle : null,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 4,
-            height: 28,
-            decoration: BoxDecoration(
-              color: AppColors.accentGold,
-              borderRadius: BorderRadius.circular(2),
-            ),
+          _CategoryHeader(
+            titleUrdu: titleUrdu,
+            titleRoman: titleRoman,
+            collapsible: collapsible,
+            isExpanded: isExpanded,
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  titleUrdu,
-                  textDirection: TextDirection.rtl,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    height: 1.2,
-                  ),
-                ),
-                Text(
-                  titleRoman,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                    height: 1.2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (collapsible)
-            Icon(
-              isExpanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-              color: AppColors.primary,
-              size: 24,
-            ),
+          if (child != null) child!,
         ],
       ),
     );
+  }
+}
 
-    if (!collapsible || onToggle == null) return content;
+class _CategoryHeader extends StatelessWidget {
+  const _CategoryHeader({
+    required this.titleUrdu,
+    required this.titleRoman,
+    this.collapsible = false,
+    this.isExpanded = true,
+  });
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onToggle,
-        borderRadius: BorderRadius.circular(10),
-        child: content,
-      ),
+  final String titleUrdu;
+  final String titleRoman;
+  final bool collapsible;
+  final bool isExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 32,
+          decoration: BoxDecoration(
+            color: AppColors.accentGold,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titleUrdu,
+                textDirection: TextDirection.rtl,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                  height: 1.2,
+                ),
+              ),
+              Text(
+                titleRoman,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textMuted,
+                  height: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (collapsible)
+          Icon(
+            isExpanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            color: AppColors.textSecondary,
+            size: 24,
+          ),
+      ],
     );
   }
 }
@@ -285,17 +315,17 @@ class _MeasurementFieldCell extends StatelessWidget {
       hintText: hint,
       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       filled: true,
-      fillColor: AppColors.background,
+      fillColor: AppColors.surfaceSoft,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
       ),
     );
@@ -306,13 +336,12 @@ class _MeasurementFieldCell extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: fullWidth ? 12 : 8,
-        vertical: fullWidth ? 10 : 4,
+        vertical: fullWidth ? 10 : 6,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border, width: 1.2),
-        boxShadow: AppColors.cardShadow,
+        color: AppColors.surfaceSoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: 1),
       ),
       child: field.kind == MeasurementFieldKind.toggle
           ? _buildToggleRow()
@@ -342,7 +371,8 @@ class _MeasurementFieldCell extends StatelessWidget {
           textDirection: TextDirection.rtl,
           style: _MeasurementDashboardMatrixState._metricStyle.copyWith(
             fontSize: compact ? 11 : 12,
-            color: AppColors.textSecondary,
+            color: AppColors.textMuted,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -378,6 +408,7 @@ class _MeasurementFieldCell extends StatelessWidget {
             value: controller.text.isEmpty ? null : controller.text,
             decoration: _inputDecoration(hint: 'Select…'),
             isExpanded: true,
+            dropdownColor: AppColors.surface,
             style: _MeasurementDashboardMatrixState._metricStyle,
             items: field.options
                 .map(
@@ -438,6 +469,7 @@ class _MeasurementFieldCell extends StatelessWidget {
             value: controller.text.isEmpty ? null : controller.text,
             decoration: _inputDecoration(),
             isExpanded: true,
+            dropdownColor: AppColors.surface,
             style: _MeasurementDashboardMatrixState._metricStyle.copyWith(fontSize: 12),
             items: field.options
                 .map(
@@ -505,10 +537,9 @@ class _TafseelField extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border, width: 1.2),
-        boxShadow: AppColors.cardShadow,
+        color: AppColors.surfaceSoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: 1),
       ),
       child: TextFormField(
         controller: controller,
@@ -530,7 +561,7 @@ class _TafseelField extends StatelessWidget {
           hintTextDirection: TextDirection.rtl,
           hintStyle: TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: AppColors.textMuted.withValues(alpha: 0.85),
           ),
           border: InputBorder.none,

@@ -28,13 +28,19 @@ class OrderModelAdapter extends TypeAdapter<OrderModel> {
       ..suitType = fields[9] as String?
       ..deliveryDate = fields[10] as DateTime?
       ..instructions = fields[11] as String?
-      ..photoPaths = (fields[12] as List?)?.cast<String>();
+      ..photoPaths = (fields[12] as List?)?.cast<String>()
+      ..shirtStyle = fields[13] as String?
+      ..waistcoatToggle = fields[14] as bool? ?? false
+      ..pocketDetail = fields[15] as String?
+      ..buttonCount = fields[16] as int?
+      ..cuffDesign = fields[17] as String?
+      ..pocketDesign = fields[18] as String?;
   }
 
   @override
   void write(BinaryWriter writer, OrderModel obj) {
     writer
-      ..writeByte(12)
+      ..writeByte(18)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -58,7 +64,19 @@ class OrderModelAdapter extends TypeAdapter<OrderModel> {
       ..writeByte(11)
       ..write(obj.instructions)
       ..writeByte(12)
-      ..write(obj.photoPaths);
+      ..write(obj.photoPaths)
+      ..writeByte(13)
+      ..write(obj.shirtStyle)
+      ..writeByte(14)
+      ..write(obj.waistcoatToggle)
+      ..writeByte(15)
+      ..write(obj.pocketDetail)
+      ..writeByte(16)
+      ..write(obj.buttonCount)
+      ..writeByte(17)
+      ..write(obj.cuffDesign)
+      ..writeByte(18)
+      ..write(obj.pocketDesign);
   }
 
   @override

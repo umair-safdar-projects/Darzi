@@ -56,17 +56,7 @@ class DigitalRegisterController extends GetxController {
           'phone': c.phone,
           'createdAt': c.createdAt?.toIso8601String(),
         }).toList();
-    final orders = _storageService.ordersBox.values.map((o) => {
-          'id': o.id,
-          'orderNumber': o.orderNumber,
-          'customerId': o.customerId,
-          'status': o.status,
-          'totalAmount': o.totalAmount,
-          'advancePaid': o.advancePaid,
-          'suitType': o.suitType,
-          'bookingDate': o.bookingDate.toIso8601String(),
-          'deliveryDate': o.deliveryDate?.toIso8601String(),
-        }).toList();
+    final orders = _storageService.ordersBox.values.map((o) => o.toBackupJson()).toList();
     final measurements = _storageService.measurementsBox.values.map((m) => {
           'id': m.id,
           'customerId': m.customerId,
@@ -250,18 +240,7 @@ class DigitalRegisterController extends GetxController {
 
     if (data['orders'] != null) {
       for (final oJson in data['orders']) {
-        final order = OrderModel()
-          ..id = oJson['id']
-          ..orderNumber = oJson['orderNumber']
-          ..customerId = oJson['customerId']
-          ..status = oJson['status']
-          ..totalAmount = (oJson['totalAmount'] as num).toDouble()
-          ..advancePaid = (oJson['advancePaid'] as num).toDouble()
-          ..suitType = oJson['suitType']
-          ..bookingDate =
-              oJson['bookingDate'] != null ? DateTime.parse(oJson['bookingDate']) : DateTime.now()
-          ..deliveryDate =
-              oJson['deliveryDate'] != null ? DateTime.parse(oJson['deliveryDate']) : null
+        final order = OrderModel.fromBackupJson(Map<String, dynamic>.from(oJson as Map))
           ..isSynced = false;
         _storageService.ordersBox.add(order);
       }

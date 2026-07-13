@@ -46,7 +46,7 @@ class MeasurementWizardScreen extends GetView<MeasurementWizardController> {
           backgroundColor: AppColors.primary,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.0),
+            borderRadius: BorderRadius.circular(AppColors.bentoRadius),
           ),
         ),
         child: Text(

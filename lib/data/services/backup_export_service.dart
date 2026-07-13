@@ -88,19 +88,7 @@ class BackupExportService {
               'createdAt': c.createdAt?.toIso8601String(),
             })
         .toList();
-    final orders = storage.ordersBox.values
-        .map((o) => {
-              'id': o.id,
-              'orderNumber': o.orderNumber,
-              'customerId': o.customerId,
-              'status': o.status,
-              'totalAmount': o.totalAmount,
-              'advancePaid': o.advancePaid,
-              'suitType': o.suitType,
-              'bookingDate': o.bookingDate.toIso8601String(),
-              'deliveryDate': o.deliveryDate?.toIso8601String(),
-            })
-        .toList();
+    final orders = storage.ordersBox.values.map((o) => o.toBackupJson()).toList();
     final measurements = storage.measurementsBox.values
         .map((m) => {
               'id': m.id,

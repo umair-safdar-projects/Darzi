@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:darzis/core/theme/app_colors.dart';
 import 'package:darzis/presentation/measurement_wizard/model/measurement_matrix_config.dart';
+import 'package:darzis/presentation/widgets/bento_tile.dart';
 
 /// Shared 3-column measurement grid — same layout as customer profile, Urdu labels.
 class MeasurementsDisplayGrid extends StatelessWidget {
@@ -29,27 +30,30 @@ class MeasurementsDisplayGrid extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (numeric.isNotEmpty) _buildNumericGrid(numeric),
+        if (numeric.isNotEmpty) _buildNumericBento(numeric),
         if (notes != null) ...[
-          if (numeric.isNotEmpty) const SizedBox(height: 20),
+          if (numeric.isNotEmpty) const SizedBox(height: AppColors.bentoGap),
           _buildNotesBlock(notes),
         ],
       ],
     );
   }
 
-  Widget _buildNumericGrid(Map<String, String> numeric) {
+  Widget _buildNumericBento(Map<String, String> numeric) {
     final entries = numeric.entries.toList();
-    return Column(
-      children: List.generate((entries.length / 3).ceil(), (rowIndex) {
-        final start = rowIndex * 3;
-        final rowEntries = entries.skip(start).take(3).toList();
-        return Padding(
-          padding: EdgeInsets.only(top: rowIndex == 0 ? 0 : 16),
+    final rows = <Widget>[];
+
+    for (int rowIndex = 0; rowIndex < (entries.length / 3).ceil(); rowIndex++) {
+      final start = rowIndex * 3;
+      final rowEntries = entries.skip(start).take(3).toList();
+      rows.add(
+        Padding(
+          padding: EdgeInsets.only(top: rowIndex == 0 ? 0 : AppColors.bentoGap),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (int i = 0; i < 3; i++)
+              for (int i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(width: AppColors.bentoGap),
                 Expanded(
                   child: i < rowEntries.length
                       ? _MeasurementValueCell(
@@ -58,22 +62,19 @@ class MeasurementsDisplayGrid extends StatelessWidget {
                         )
                       : const SizedBox.shrink(),
                 ),
+              ],
             ],
           ),
-        );
-      }),
-    );
+        ),
+      );
+    }
+
+    return Column(children: rows);
   }
 
   Widget _buildNotesBlock(String notes) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
+    return BentoTile(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -83,17 +84,18 @@ class MeasurementsDisplayGrid extends StatelessWidget {
             textAlign: TextAlign.right,
             style: TextStyle(
               color: AppColors.textMuted,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             notes,
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.right,
             style: const TextStyle(
-              color: AppColors.textMain,
+              color: AppColors.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w800,
               height: 1.45,
@@ -116,8 +118,8 @@ class _MeasurementValueCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+    return BentoTile(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -127,19 +129,19 @@ class _MeasurementValueCell extends StatelessWidget {
             textAlign: TextAlign.right,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppColors.textMuted.withValues(alpha: 1),
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
               height: 1.2,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             value,
             textAlign: TextAlign.right,
             style: const TextStyle(
-              color: AppColors.textMain,
+              color: AppColors.textPrimary,
               fontSize: 22,
               fontWeight: FontWeight.w900,
               height: 1.1,

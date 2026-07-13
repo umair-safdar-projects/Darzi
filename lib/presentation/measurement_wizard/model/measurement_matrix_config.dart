@@ -1,3 +1,5 @@
+import 'package:darzis/presentation/order_wizard/model/order_style_config.dart';
+
 /// Input kind for Naap Wizard fields.
 enum MeasurementFieldKind {
   numeric,
@@ -47,53 +49,12 @@ class MeasurementMatrixCategory {
   final bool initiallyExpanded;
 }
 
-const suitTypeOptions = [
-  'Shalwar Kameez',
-  'Pant Shirt',
-  'Coat Suit',
-  'Sherwani',
-  'Kurta Shalwar',
-  'Waistcoat 3-Piece',
-];
-
-const shirtStyleOptions = [
-  'Plain',
-  'Fancy',
-  'Band Collar',
-  'Open Front',
-];
-
 const measurementMatrixCategories = [
-  MeasurementMatrixCategory(
-    id: 'suit_config',
-    titleUrdu: 'سوٹ کی ترتیب',
-    titleRoman: 'Suit Configuration',
-    fields: [
-      MeasurementMatrixField(
-        key: 'Suit Type',
-        labelRoman: 'Suit Type',
-        labelUrdu: 'سوٹ',
-        kind: MeasurementFieldKind.select,
-        options: suitTypeOptions,
-        fullWidth: true,
-        legacyKeys: ['SuitType'],
-      ),
-    ],
-  ),
   MeasurementMatrixCategory(
     id: 'qamis',
     titleUrdu: 'قمیض / شرٹ',
     titleRoman: 'Qameez / Shirt',
     fields: [
-      MeasurementMatrixField(
-        key: 'Shirt Style',
-        labelRoman: 'Shirt Style / Plain',
-        labelUrdu: 'قمیض سادگی',
-        kind: MeasurementFieldKind.select,
-        options: shirtStyleOptions,
-        fullWidth: true,
-        legacyKeys: ['Qameez Style', 'Shirt Style Plain'],
-      ),
       MeasurementMatrixField(
         key: 'Lambai',
         labelRoman: 'Lambai',
@@ -217,14 +178,6 @@ const measurementMatrixCategories = [
     titleRoman: 'Coat & Sherwani',
     fields: [
       MeasurementMatrixField(
-        key: 'Waistcoat 3pc',
-        labelRoman: 'Waistcoat (3-Piece)',
-        labelUrdu: 'واسکٹ (3pc)',
-        kind: MeasurementFieldKind.toggle,
-        fullWidth: true,
-        legacyKeys: ['Waistcoat 3-Piece', '3 Piece Waistcoat'],
-      ),
-      MeasurementMatrixField(
         key: 'Wasket Lambai',
         labelRoman: 'Wasket Lambai',
         labelUrdu: 'واسکٹ لمبائی',
@@ -299,33 +252,6 @@ const measurementMatrixCategories = [
         labelUrdu: 'پاکٹ چوڑائی',
         legacyKeys: ['Pocket Chorai'],
       ),
-      MeasurementMatrixField(
-        key: 'Pocket Details',
-        labelRoman: 'Pocket Details',
-        labelUrdu: 'پاکٹس',
-        kind: MeasurementFieldKind.text,
-        fullWidth: true,
-      ),
-      MeasurementMatrixField(
-        key: 'Button Count',
-        labelRoman: 'Button Count',
-        labelUrdu: 'بٹن تعداد',
-        kind: MeasurementFieldKind.numeric,
-      ),
-      MeasurementMatrixField(
-        key: 'Cuff Design',
-        labelRoman: 'Cuff Design',
-        labelUrdu: 'کف ڈیزائننگ',
-        kind: MeasurementFieldKind.text,
-        fullWidth: true,
-      ),
-      MeasurementMatrixField(
-        key: 'Pocket Design',
-        labelRoman: 'Pocket Design',
-        labelUrdu: 'پاکٹ ڈیزائننگ',
-        kind: MeasurementFieldKind.text,
-        fullWidth: true,
-      ),
     ],
   ),
 ];
@@ -377,7 +303,11 @@ String measurementDisplayLabelUrdu(String storageKey) {
 Map<String, String> measurementNumericFields(Map<String, String> fields) {
   return Map.fromEntries(
     fields.entries.where(
-      (e) => e.value.isNotEmpty && !isMeasurementNotesKey(e.key),
+      (e) =>
+          e.value.isNotEmpty &&
+          !isMeasurementNotesKey(e.key) &&
+          !isOrderStyleFieldKey(e.key) &&
+          !isOrderStyleFieldKey(matrixKeyForLegacy(e.key) ?? e.key),
     ),
   );
 }
